@@ -1,0 +1,165 @@
+# gsender 🚀
+
+Herramienta de línea de comandos (CLI) ligera y rápida escrita en Go para enviar e instalar paquetes de juegos (`.pkg`) de forma remota en tu PlayStation 4 (con GoldHEN / Remote Package Installer) a través de tu red local.
+
+Incluye servidor HTTP integrado, detección de transferencias, soporte de peticiones por rangos (HTTP Range), cálculo de velocidad en tiempo real y **estimación de tiempo restante (ETA)**.
+
+---
+
+## 📋 Requisitos Previos
+
+1. **PlayStation 4**:
+   - Con Jailbreak y **GoldHEN** activo.
+   - Aplicación **Remote Package Installer** (RPI) abierta en la consola o el servidor RPI de GoldHEN habilitado (escuchando en el puerto estándar `12800`).
+2. **Red Local**:
+   - Tu PC y la PS4 deben estar conectados a la misma red local (por cable Ethernet o Wi-Fi).
+3. **Go (Opcional, si compilas desde código fuente)**:
+   - Go 1.22 o superior instalado.
+
+---
+
+## 🛠️ Instalación y Compilación
+
+### Compilación rápida para tu sistema actual:
+
+```bash
+# Compilar el ejecutable local
+go build -o gsender ./main
+
+# (Opcional en macOS/Linux) Mover a tu ruta de ejecutables para usarlo globalmente:
+sudo mv gsender /usr/local/bin/
+```
+
+---
+
+### 🌐 Compilación Cruzada (Multiplataforma)
+
+Gracias a Go, puedes compilar ejecutables para cualquier sistema operativo y arquitectura desde tu máquina actual sin instalar dependencias adicionales utilizando las variables de entorno `GOOS` y `GOARCH`:
+
+#### 🍏 macOS
+```bash
+# macOS Apple Silicon (M1 / M2 / M3 / M4)
+GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o gsender-darwin-arm64 ./main
+
+# macOS Intel (x86_64)
+GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o gsender-darwin-amd64 ./main
+
+# (Opcional) Crear un binario universal para macOS:
+lipo -create -output gsender-darwin-universal gsender-darwin-arm64 gsender-darwin-amd64
+```
+
+#### 🪟 Windows
+```bash
+# Windows 64-bit (x86_64)
+GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o gsender-windows-amd64.exe ./main
+
+# Windows ARM64 (equipos con Snapdragon / Surface Pro X, etc.)
+GOOS=windows GOARCH=arm64 go build -ldflags="-s -w" -o gsender-windows-arm64.exe ./main
+```
+
+#### 🐧 Linux
+```bash
+# Linux 64-bit (x86_64 / PC estándar y servidores)
+GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o gsender-linux-amd64 ./main
+
+# Linux 32-bit (i386)
+GOOS=linux GOARCH=386 go build -ldflags="-s -w" -o gsender-linux-386 ./main
+```
+
+#### 🍓 Raspberry Pi OS
+```bash
+# Raspberry Pi OS 64-bit (Raspberry Pi 3, 4, 5 y Zero 2 W)
+GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o gsender-rpi-arm64 ./main
+
+# Raspberry Pi OS 32-bit (Raspberry Pi 2, 3 y 4 - ARMv7)
+GOOS=linux GOARCH=arm GOARM=7 go build -ldflags="-s -w" -o gsender-rpi-armv7 ./main
+
+# Raspberry Pi 1 y Zero original (ARMv6)
+GOOS=linux GOARCH=arm GOARM=6 go build -ldflags="-s -w" -o gsender-rpi-armv6 ./main
+```
+
+> **Nota sobre `-ldflags="-s -w"`**: Este flag opcional elimina información de depuración y símbolos DWARF, reduciendo considerablemente el tamaño del archivo ejecutable resultante sin afectar su funcionamiento.
+
+---
+
+## 📖 Guía de Uso
+
+### 1. Configuración Inicial (`init`)
+
+Configura la dirección IP de tu PS4 y la IP de tu computadora (solo es necesario hacerlo la primera vez):
+
+```bash
+./gsender init
+```
+
+Te solicitará interactivamente:
+- **IP de la PS4** (ejemplo: `192.168.1.60`)
+- **Tu IP local** (ejemplo: `192.168.1.100`)
+
+> *Nota: La configuración se guarda automáticamente en el archivo `~/.gsender.json` de tu directorio de usuario.*
+
+---
+
+### 2. Consultar IPs Guardadas (`ips`)
+
+Verifica cuáles son las IPs configuradas actualmente:
+
+```bash
+./gsender ips
+```
+
+Salida esperada:
+```text
+Configuración actual:
+  - IP PS4:   192.168.1.60
+  - IP Local: 192.168.1.100
+```
+
+---
+
+### 3. Borrar la Configuración (`clear`)
+
+Elimina las IPs guardadas en memoria si cambias de red o consola:
+
+```bash
+./gsender clear
+```
+
+---
+
+### 4. Enviar un Juego a la PS4 (`<archivo.pkg>`)
+
+Para transferir e instalar un juego, simplemente pasa la ruta del archivo `.pkg`:
+
+```bash
+./gsender /ruta/a/mi_juego.pkg
+```
+
+#### ¿Qué sucede durante este comando?
+1. **Valida** que el archivo exista y tenga extensión `.pkg`.
+2. **Inicia un servidor HTTP local** en el puerto `8080` sirviendo el archivo a la consola.
+3. **Envía la orden de instalación** a la API de la PS4 (`http://<PS4_IP>:12800/api/install`).
+4. **Muestra una barra de progreso en vivo**:
+   ```text
+   [████████████░░░░░░░░░░░░]  48.2% | 1.15 GB / 2.38 GB | 32.4 MB/s | Restante: 38s
+   ```
+   - **Porcentaje completado**.
+   - **Bytes transferidos vs. tamaño total**.
+   - **Velocidad de subida** en tiempo real (con suavizado para evitar fluctuaciones).
+   - **Tiempo restante estimado (ETA)**.
+5. **Aviso al 100%**:
+   ```text
+   [✓] ¡Transferencia completada al 100% (2.38 GB)!
+   [i] La consola está finalizando la instalación. Revisa tu TV.
+       Presiona 'Enter' para apagar el servidor y salir.
+   ```
+6. Presiona <kbd>Enter</kbd> una vez confirmada la instalación en tu pantalla para apagar el servidor web y finalizar el proceso.
+
+---
+
+## ⚠️ Consejos y Solución de Problemas
+
+- **Mantén la app RPI abierta en la consola**: En algunas versiones de PS4, la aplicación Remote Package Installer debe mantenerse en primer plano para recibir el comando inicial de instalación.
+- **Firewall / Cortafuegos**: Asegúrate de que el firewall de tu sistema operativo permita conexiones entrantes en el puerto `8080`.
+- **Puerto 8080 en uso**: Si otra aplicación está utilizando el puerto 8080 en tu PC, ciérrala antes de ejecutar `gsender`.
+- **Conexión por cable recomendada**: Para archivos grandes (de más de 20 GB), usar cable Ethernet tanto en la PC como en la PS4 mejora drásticamente la velocidad de transferencia.
