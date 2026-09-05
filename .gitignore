@@ -1,0 +1,36 @@
+# Binarios y carpetas de compilación
+gsender
+gsender.exe
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Archivos de prueba y profiling
+*.test
+*.out
+*.prof
+
+# Paquetes de juegos (.pkg)
+*.pkg
+
+# Archivos locales de configuración y logs
+.gsender.json
+*.log
+
+# IDEs y editores
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Archivos del sistema operativo (macOS / Windows)
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db

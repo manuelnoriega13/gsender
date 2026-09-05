@@ -18,13 +18,57 @@ Incluye servidor HTTP integrado, detección de transferencias, soporte de petici
 
 ---
 
+## 📁 Estructura del Proyecto
+
+El proyecto sigue la convención estándar idiomática de Go (**Standard Go Project Layout**):
+
+```text
+gsender/
+├── cmd/
+│   └── gsender/
+│       └── main.go             # Punto de entrada de la CLI (orquestador de comandos)
+├── internal/
+│   ├── config/                 # Gestión de configuración e IPs (~/.gsender.json)
+│   │   ├── config.go
+│   │   └── config_test.go
+│   ├── progress/               # Seguimiento de progreso, cálculo de ETA y formateadores
+│   │   ├── format.go
+│   │   ├── tracker.go
+│   │   └── progress_test.go
+│   └── server/                 # Servidor HTTP local con soporte Range y cliente PS4 RPI
+│       ├── server.go
+│       └── server_test.go
+├── bin/                        # Binarios compilados multiplataforma (generados por make)
+├── Makefile                    # Automatización de compilación, pruebas y empaquetado
+├── README.md                   # Documentación del proyecto
+└── go.mod                      # Definición del módulo Go
+```
+
+---
+
 ## 🛠️ Instalación y Compilación
 
-### Compilación rápida para tu sistema actual:
+### Opción 1: Usando `make` (Recomendado)
 
 ```bash
 # Compilar el ejecutable local
-go build -o gsender ./main
+make build
+
+# Ejecutar toda la suite de pruebas unitarias
+make test
+
+# Generar binarios para todas las plataformas (macOS, Windows, Linux, Raspberry Pi)
+make cross-compile
+
+# Limpiar binarios generados
+make clean
+```
+
+### Opción 2: Compilación manual con `go build`
+
+```bash
+# Compilar el ejecutable local
+go build -ldflags="-s -w" -o gsender ./cmd/gsender
 
 # (Opcional en macOS/Linux) Mover a tu ruta de ejecutables para usarlo globalmente:
 sudo mv gsender /usr/local/bin/
@@ -32,17 +76,17 @@ sudo mv gsender /usr/local/bin/
 
 ---
 
-### 🌐 Compilación Cruzada (Multiplataforma)
+### 🌐 Compilación Cruzada Manual (Multiplataforma)
 
-Gracias a Go, puedes compilar ejecutables para cualquier sistema operativo y arquitectura desde tu máquina actual sin instalar dependencias adicionales utilizando las variables de entorno `GOOS` y `GOARCH`:
+Si prefieres compilar manualmente para un sistema operativo y arquitectura específicos:
 
 #### 🍏 macOS
 ```bash
 # macOS Apple Silicon (M1 / M2 / M3 / M4)
-GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o gsender-darwin-arm64 ./main
+GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o gsender-darwin-arm64 ./cmd/gsender
 
 # macOS Intel (x86_64)
-GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o gsender-darwin-amd64 ./main
+GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o gsender-darwin-amd64 ./cmd/gsender
 
 # (Opcional) Crear un binario universal para macOS:
 lipo -create -output gsender-darwin-universal gsender-darwin-arm64 gsender-darwin-amd64
@@ -51,34 +95,34 @@ lipo -create -output gsender-darwin-universal gsender-darwin-arm64 gsender-darwi
 #### 🪟 Windows
 ```bash
 # Windows 64-bit (x86_64)
-GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o gsender-windows-amd64.exe ./main
+GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o gsender-windows-amd64.exe ./cmd/gsender
 
 # Windows ARM64 (equipos con Snapdragon / Surface Pro X, etc.)
-GOOS=windows GOARCH=arm64 go build -ldflags="-s -w" -o gsender-windows-arm64.exe ./main
+GOOS=windows GOARCH=arm64 go build -ldflags="-s -w" -o gsender-windows-arm64.exe ./cmd/gsender
 ```
 
 #### 🐧 Linux
 ```bash
 # Linux 64-bit (x86_64 / PC estándar y servidores)
-GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o gsender-linux-amd64 ./main
+GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o gsender-linux-amd64 ./cmd/gsender
 
 # Linux 32-bit (i386)
-GOOS=linux GOARCH=386 go build -ldflags="-s -w" -o gsender-linux-386 ./main
+GOOS=linux GOARCH=386 go build -ldflags="-s -w" -o gsender-linux-386 ./cmd/gsender
 ```
 
 #### 🍓 Raspberry Pi OS
 ```bash
 # Raspberry Pi OS 64-bit (Raspberry Pi 3, 4, 5 y Zero 2 W)
-GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o gsender-rpi-arm64 ./main
+GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o gsender-rpi-arm64 ./cmd/gsender
 
 # Raspberry Pi OS 32-bit (Raspberry Pi 2, 3 y 4 - ARMv7)
-GOOS=linux GOARCH=arm GOARM=7 go build -ldflags="-s -w" -o gsender-rpi-armv7 ./main
+GOOS=linux GOARCH=arm GOARM=7 go build -ldflags="-s -w" -o gsender-rpi-armv7 ./cmd/gsender
 
 # Raspberry Pi 1 y Zero original (ARMv6)
-GOOS=linux GOARCH=arm GOARM=6 go build -ldflags="-s -w" -o gsender-rpi-armv6 ./main
+GOOS=linux GOARCH=arm GOARM=6 go build -ldflags="-s -w" -o gsender-rpi-armv6 ./cmd/gsender
 ```
 
-> **Nota sobre `-ldflags="-s -w"`**: Este flag opcional elimina información de depuración y símbolos DWARF, reduciendo considerablemente el tamaño del archivo ejecutable resultante sin afectar su funcionamiento.
+> **Nota sobre `-ldflags="-s -w"`**: Este flag elimina información de depuración y símbolos DWARF, reduciendo considerablemente el tamaño del archivo ejecutable resultante sin afectar su funcionamiento.
 
 ---
 
