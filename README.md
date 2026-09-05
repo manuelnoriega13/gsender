@@ -35,9 +35,13 @@ gsender/
 │   │   ├── format.go
 │   │   ├── tracker.go
 │   │   └── progress_test.go
-│   └── server/                 # Servidor HTTP local con soporte Range y cliente PS4 RPI
-│       ├── server.go
-│       └── server_test.go
+│   ├── server/                 # Servidor HTTP local con soporte Range y cliente PS4 RPI
+│   │   ├── server.go
+│   │   └── server_test.go
+│   └── web/                    # Servidor web, APIs REST y frontend interactivo embebido
+│       ├── static/index.html
+│       ├── web.go
+│       └── web_test.go
 ├── bin/                        # Binarios compilados multiplataforma (generados por make)
 ├── Makefile                    # Automatización de compilación, pruebas y empaquetado
 ├── README.md                   # Documentación del proyecto
@@ -244,6 +248,47 @@ Para transferir e instalar un juego, simplemente pasa la ruta del archivo `.pkg`
        Presiona 'Enter' para apagar el servidor y salir.
    ```
 6. Presiona <kbd>Enter</kbd> una vez confirmada la instalación en tu pantalla para apagar el servidor web y finalizar el proceso.
+
+---
+
+### 5. Interfaz Web Interactiva (`web`)
+
+Si prefieres una interfaz gráfica en tu navegador para explorar carpetas y subir juegos visualmente sin usar la consola:
+
+```bash
+# Iniciar en el puerto por defecto (8080)
+./gsender web
+
+# O en un puerto personalizado:
+./gsender web 9090
+```
+
+Salida esperada:
+```text
+========================================================
+🎮 gsender - Interfaz Web Interactiva
+========================================================
+[+] Servidor iniciado en:
+    -> Local:   http://localhost:8080
+    -> Red:     http://192.168.1.100:8080
+[+] Abre tu navegador para seleccionar carpetas y enviar juegos a la PS4.
+Presiona Ctrl+C para detener el servidor.
+========================================================
+```
+
+#### ✨ Funciones de la Interfaz Web:
+- **Configuración visual de IPs**: Modifica las IPs de la PS4 y de tu PC con un clic o usa el botón **"Auto"** para autodetectar la IP local.
+- **Explorador y selector de carpetas**:
+  - Escribe o pega la ruta donde guardas tus juegos `.pkg`.
+  - Accesos directos rápidos a **Directorio Actual**, **Carpeta de Usuario** y **Descargas**.
+  - Navegación interactiva por subcarpetas (`📁 Subcarpeta`, `⬆️ Subir nivel`).
+- **Listado y filtrado de juegos**: Muestra todos los paquetes `.pkg` encontrados con su tamaño formateado y un buscador en tiempo real.
+- **Monitoreo en vivo**: Al presionar **"🚀 Instalar en PS4"**, se envía la orden y se abre un panel interactivo con:
+  - Barra de progreso animada.
+  - Velocidad de transferencia en MB/s.
+  - Bytes transferidos vs. tamaño total.
+  - Tiempo restante estimado (ETA).
+  - Confirmación cuando la consola termina la transferencia.
 
 ---
 

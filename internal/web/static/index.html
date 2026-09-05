@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>gsender - PS4 Package Sender</title>
+  <style>
+    :root {
+      --bg-main: #0b0f19;
+      --bg-card: #151d30;
+      --bg-card-hover: #1e2942;
+      --border: #24324f;
+      --primary: #0070d1;
+      --primary-hover: #0084f7;
+      --primary-glow: rgba(0, 112, 209, 0.4);
+      --accent: #00f0ff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --radius: 12px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #152238 0%, var(--bg-main) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: rgba(21, 29, 48, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 16px 24px;
+    }
+    .header-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-icon {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+    .logo-text h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-text span {
+      font-size: 12px;
+      background: #1e293b;
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 20px;
+      border: 1px solid #334155;
+    }
+
+    .config-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(11, 15, 25, 0.6);
+      padding: 6px 12px;
+      border-radius: 30px;
+      border: 1px solid var(--border);
+    }
+    .ip-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .ip-badge strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+    .btn-edit-cfg {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+    .btn-edit-cfg:hover { background: rgba(0, 240, 255, 0.1); }
+
+    main {
+      max-width: 1200px;
+      margin: 28px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Modal / Config Panel */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 480px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+    .modal-card h2 { font-size: 18px; margin-bottom: 16px; }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      width: 100%;
+      background: #0b0f19;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--primary); }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #334155; }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: #059669; }
+
+    /* Transfer Progress Section */
+    .transfer-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: none;
+      position: relative;
+      overflow: hidden;
+    }
+    .transfer-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+    .transfer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .transfer-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-waiting { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .status-transferring { background: rgba(0, 112, 209, 0.2); color: var(--accent); border: 1px solid rgba(0, 112, 209, 0.4); }
+    .status-completed { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    .progress-track {
+      background: #0b0f19;
+      height: 20px;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+      width: 0%;
+      border-radius: 10px;
+      transition: width 0.4s ease;
+      box-shadow: 0 0 12px var(--primary-glow);
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+    }
+    .metric-card {
+      background: rgba(11, 15, 25, 0.5);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 8px;
+    }
+    .metric-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .metric-val { font-size: 18px; font-weight: 700; color: #fff; }
+
+    /* Directory Browser Section */
+    .browser-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .path-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .path-row input { flex: 1; min-width: 260px; }
+    .quick-chips {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .chip:hover { color: #fff; background: #334155; border-color: var(--primary); }
+
+    /* Subdirectories */
+    .subdirs-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dir-btn {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      color: var(--text-main);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .dir-btn:hover { background: var(--bg-card-hover); border-color: var(--primary); }
+
+    /* File List Table */
+    .files-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .files-header h3 { font-size: 16px; font-weight: 600; }
+    .file-search { max-width: 240px; }
+
+    .file-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .file-table th {
+      text-align: left;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .file-table td {
+      padding: 14px;
+      border-bottom: 1px solid rgba(36, 50, 79, 0.4);
+      font-size: 14px;
+    }
+    .file-row:hover td { background: rgba(30, 41, 59, 0.3); }
+    .file-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 500;
+    }
+    .pkg-icon {
+      background: #1e293b;
+      color: var(--accent);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state-icon { font-size: 40px; margin-bottom: 10px; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      padding: 14px 20px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      z-index: 200;
+      display: none;
+      color: #fff;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-content">
+      <div class="logo-area">
+        <div class="logo-icon">🎮</div>
+        <div class="logo-text">
+          <h1>gsender <span>Web UI</span></h1>
+        </div>
+      </div>
+
+      <div class="config-bar">
+        <div class="ip-badge">
+          <span>PS4:</span> <strong id="lbl-ps4-ip">--</strong>
+        </div>
+        <div style="color: #334155;">|</div>
+        <div class="ip-badge">
+          <span>Local:</span> <strong id="lbl-local-ip">--</strong>
+        </div>
+        <button class="btn-edit-cfg" onclick="openConfigModal()">⚙️ Configurar IPs</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Modal de Configuración -->
+    <div class="modal-overlay" id="modal-cfg">
+      <div class="modal-card">
+        <h2>Configuración de Red</h2>
+        <div class="form-group">
+          <label>Dirección IP de la PS4 (puerto 12800)</label>
+          <input type="text" id="input-ps4-ip" placeholder="Ej: 192.168.1.60">
+        </div>
+        <div class="form-group">
+          <label>Dirección IP de tu PC</label>
+          <div class="input-row">
+            <input type="text" id="input-local-ip" placeholder="Ej: 192.168.1.100">
+            <button class="btn btn-secondary" onclick="detectMyIP()" title="Autodetectar IP de esta PC">Auto</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button class="btn btn-secondary" onclick="closeConfigModal()">Cancelar</button>
+          <button class="btn" onclick="saveConfig()">Guardar Configuración</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de Progreso Activo -->
+    <section class="transfer-panel" id="transfer-panel">
+      <div class="transfer-header">
+        <div class="transfer-title">
+          <span>📦 Enviando:</span>
+          <span id="transfer-filename" style="color: var(--accent); max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">...</span>
+        </div>
+        <div id="transfer-badge" class="status-badge status-waiting">Esperando consola...</div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-bar-fill" id="progress-bar"></div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Progreso</div>
+          <div class="metric-val" id="metric-percent">0.0%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Velocidad</div>
+          <div class="metric-val" id="metric-speed">-- MB/s</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Transferido</div>
+          <div class="metric-val" id="metric-transferred">0 B / 0 B</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Tiempo Restante (ETA)</div>
+          <div class="metric-val" id="metric-eta" style="color: var(--accent);">--</div>
+        </div>
+      </div>
+
+      <div id="transfer-completed-alert" style="display: none; margin-top: 16px; padding: 12px; background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); border-radius: 8px; color: var(--success); font-weight: 500;">
+        🎉 ¡El paquete se ha transferido por completo a la PS4! La consola está finalizando la instalación.
+      </div>
+    </section>
+
+    <!-- Explorador de Archivos y Carpetas -->
+    <section class="browser-card">
+      <div class="path-row">
+        <input type="text" id="input-current-path" placeholder="Ruta de la carpeta con juegos .pkg...">
+        <button class="btn btn-secondary" onclick="browsePath(document.getElementById('input-current-path').value)">📂 Abrir Carpeta</button>
+      </div>
+
+      <div class="quick-chips">
+        <span class="chip" onclick="browseQuick('cwd')">📍 Directorio Actual</span>
+        <span class="chip" onclick="browseQuick('home')">🏠 Carpeta de Usuario</span>
+        <span class="chip" onclick="browseQuick('downloads')">📥 Descargas</span>
+      </div>
+
+      <!-- Subdirectorios para navegar -->
+      <div class="subdirs-area" id="subdirs-container">
+        <!-- Generado dinámicamente -->
+      </div>
+
+      <!-- Listado de archivos .pkg -->
+      <div class="files-header">
+        <h3>Paquetes Encontrados (<span id="pkg-count">0</span>)</h3>
+        <input type="text" class="file-search" id="input-search" placeholder="🔍 Filtrar por nombre..." oninput="filterFiles()">
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="file-table">
+          <thead>
+            <tr>
+              <th>Nombre del Paquete</th>
+              <th>Tamaño</th>
+              <th style="text-align: right;">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="files-tbody">
+            <!-- Rellenado por JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="empty-state" id="empty-state" style="display: none;">
+        <div class="empty-state-icon">📂</div>
+        <p>No se encontraron archivos <strong>.pkg</strong> en este directorio.</p>
+        <p style="font-size: 13px; margin-top: 6px;">Selecciona otra carpeta o navega a una subcarpeta superior.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    let currentConfig = { ps4_ip: '', local_ip: '' };
+    let pkgFiles = [];
+    let activeTransfer = false;
+    let sseSource = null;
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', () => {
+      loadConfig();
+      browseQuick('cwd');
+      startProgressPolling();
+    });
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.borderLeftColor = isError ? 'var(--danger)' : 'var(--primary)';
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    // Configuración
+    async function loadConfig() {
+      try {
+        const res = await fetch('/api/config');
+        const data = await res.json();
+        currentConfig = data;
+        document.getElementById('lbl-ps4-ip').textContent = data.ps4_ip || 'No asignada';
+        document.getElementById('lbl-local-ip').textContent = data.local_ip || 'No asignada';
+        document.getElementById('input-ps4-ip').value = data.ps4_ip || '';
+        document.getElementById('input-local-ip').value = data.local_ip || '';
+      } catch (err) {
+        console.error('Error al cargar config:', err);
+      }
+    }
+
+    function openConfigModal() {
+      document.getElementById('modal-cfg').style.display = 'flex';
+    }
+
+    function closeConfigModal() {
+      document.getElementById('modal-cfg').style.display = 'none';
+    }
+
+    async function detectMyIP() {
+      try {
+        const res = await fetch('/api/detect-ip');
+        const data = await res.json();
+        if (data.local_ip) {
+          document.getElementById('input-local-ip').value = data.local_ip;
+          showToast('IP local detectada: ' + data.local_ip);
+        }
+      } catch (err) {
+        showToast('No se pudo autodetectar la IP local', true);
+      }
+    }
+
+    async function saveConfig() {
+      const ps4 = document.getElementById('input-ps4-ip').value.trim();
+      const local = document.getElementById('input-local-ip').value.trim();
+
+      if (!ps4 || !local) {
+        showToast('Ambas IPs son requeridas', true);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ps4_ip: ps4, local_ip: local })
+        });
+        if (res.ok) {
+          closeConfigModal();
+          loadConfig();
+          showToast('Configuración guardada correctamente');
+        } else {
+          showToast('Error al guardar configuración', true);
+        }
+      } catch (err) {
+        showToast('Error de conexión', true);
+      }
+    }
+
+    // Exploración de carpetas
+    async function browsePath(path) {
+      try {
+        const res = await fetch('/api/browse?path=' + encodeURIComponent(path || ''));
+        const data = await res.json();
+        if (data.error) {
+          showToast(data.error, true);
+          return;
+        }
+
+        document.getElementById('input-current-path').value = data.current_path;
+
+        // Renderizar subdirectorios
+        const subdirsContainer = document.getElementById('subdirs-container');
+        subdirsContainer.innerHTML = '';
+
+        if (data.parent_path) {
+          const upBtn = document.createElement('button');
+          upBtn.className = 'dir-btn';
+          upBtn.innerHTML = '⬆️ .. (Subir nivel)';
+          upBtn.onclick = () => browsePath(data.parent_path);
+          subdirsContainer.appendChild(upBtn);
+        }
+
+        (data.directories || []).forEach(dir => {
+          const dirBtn = document.createElement('button');
+          dirBtn.className = 'dir-btn';
+          dirBtn.innerHTML = '📁 ' + dir.name;
+          dirBtn.onclick = () => browsePath(dir.path);
+          subdirsContainer.appendChild(dirBtn);
+        });
+
+        // Renderizar archivos PKG
+        pkgFiles = data.files || [];
+        document.getElementById('pkg-count').textContent = pkgFiles.length;
+        renderFileList(pkgFiles);
+      } catch (err) {
+        showToast('Error al explorar la carpeta', true);
+      }
+    }
+
+    function browseQuick(target) {
+      browsePath('__' + target);
+    }
+
+    function renderFileList(files) {
+      const tbody = document.getElementById('files-tbody');
+      const emptyState = document.getElementById('empty-state');
+      tbody.innerHTML = '';
+
+      if (files.length === 0) {
+        emptyState.style.display = 'block';
+        return;
+      }
+      emptyState.style.display = 'none';
+
+      files.forEach(f => {
+        const tr = document.createElement('tr');
+        tr.className = 'file-row';
+        tr.innerHTML = `
+          <td>
+            <div class="file-name-cell">
+              <span class="pkg-icon">PKG</span>
+              <span>${escapeHtml(f.name)}</span>
+            </div>
+          </td>
+          <td style="color: var(--text-muted);">${f.size_formatted}</td>
+          <td style="text-align: right;">
+            <button class="btn" onclick="installPkg('${escapeHtml(f.path)}')">
+              🚀 Instalar en PS4
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function filterFiles() {
+      const query = document.getElementById('input-search').value.toLowerCase();
+      const filtered = pkgFiles.filter(f => f.name.toLowerCase().includes(query));
+      renderFileList(filtered);
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      }[m]));
+    }
+
+    // Instalación y Transferencia
+    async function installPkg(filepath) {
+      if (!currentConfig.ps4_ip || !currentConfig.local_ip) {
+        openConfigModal();
+        showToast('Por favor, configura las IPs antes de continuar', true);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filepath })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast('Orden enviada a la PS4. ¡Comenzando transferencia!');
+          document.getElementById('transfer-panel').style.display = 'block';
+          document.getElementById('transfer-completed-alert').style.display = 'none';
+          document.getElementById('transfer-filename').textContent = filepath.split(/[\\/]/).pop();
+          document.getElementById('transfer-panel').scrollIntoView({ behavior: 'smooth' });
+        } else {
+          showToast(data.error || 'Error al iniciar instalación', true);
+        }
+      } catch (err) {
+        showToast('Error de conexión con la consola', true);
+      }
+    }
+
+    // Monitoreo de Progreso (SSE / Polling)
+    function startProgressPolling() {
+      if (window.EventSource) {
+        sseSource = new EventSource('/api/progress-events');
+        sseSource.onmessage = (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            updateProgressUI(data);
+          } catch (err) {}
+        };
+        sseSource.onerror = () => {
+          // Fallback a polling si SSE se desconecta
+          setTimeout(pollProgress, 1000);
+        };
+      } else {
+        setInterval(pollProgress, 1000);
+      }
+    }
+
+    async function pollProgress() {
+      try {
+        const res = await fetch('/api/progress');
+        const data = await res.json();
+        updateProgressUI(data);
+      } catch (err) {}
+    }
+
+    function updateProgressUI(data) {
+      if (!data || !data.has_active_transfer) {
+        return;
+      }
+
+      document.getElementById('transfer-panel').style.display = 'block';
+      document.getElementById('transfer-filename').textContent = data.filename;
+
+      const pct = data.percentage || 0;
+      document.getElementById('progress-bar').style.width = Math.min(100, Math.max(0, pct)) + '%';
+      document.getElementById('metric-percent').textContent = pct.toFixed(1) + '%';
+      document.getElementById('metric-speed').textContent = data.speed_formatted || '0 B/s';
+      document.getElementById('metric-transferred').textContent = `${data.transferred_formatted} / ${data.total_formatted}`;
+      document.getElementById('metric-eta').textContent = data.eta_formatted || '--';
+
+      const badge = document.getElementById('transfer-badge');
+      if (data.is_completed) {
+        badge.className = 'status-badge status-completed';
+        badge.textContent = '✓ Transferencia Completa';
+        document.getElementById('transfer-completed-alert').style.display = 'block';
+      } else if (data.is_started) {
+        badge.className = 'status-badge status-transferring';
+        badge.textContent = '⚡ Transfiriendo...';
+        document.getElementById('transfer-completed-alert').style.display = 'none';
+      } else {
+        badge.className = 'status-badge status-waiting';
+        badge.textContent = '⏳ Esperando conexión de PS4...';
+        document.getElementById('transfer-completed-alert').style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>

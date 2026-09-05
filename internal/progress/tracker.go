@@ -7,6 +7,18 @@ import (
 	"time"
 )
 
+// StatusSnapshot contiene una instantánea del estado de transferencia para APIs y Web UI.
+type StatusSnapshot struct {
+	TotalBytes       int64   `json:"total_bytes"`
+	CurrentBytes     int64   `json:"current_bytes"`
+	Percentage       float64 `json:"percentage"`
+	SpeedBytesPerSec int64   `json:"speed_bytes_per_sec"`
+	SpeedFormatted   string  `json:"speed_formatted"`
+	ETAFormatted     string  `json:"eta_formatted"`
+	IsStarted        bool    `json:"is_started"`
+	IsCompleted      bool    `json:"is_completed"`
+}
+
 // ProgressTracker gestiona el seguimiento del progreso de transferencia en tiempo real.
 type ProgressTracker struct {
 	totalSize    int64
@@ -15,6 +27,11 @@ type ProgressTracker struct {
 	completed    atomic.Bool
 	stopChan     chan struct{}
 	wg           sync.WaitGroup
+
+	mu        sync.Mutex
+	lastBytes int64
+	lastTime  time.Time
+	speedEMA  float64
 }
 
 // NewProgressTracker inicializa un nuevo rastreador con el tamaño total esperado.
@@ -22,6 +39,7 @@ func NewProgressTracker(totalSize int64) *ProgressTracker {
 	return &ProgressTracker{
 		totalSize: totalSize,
 		stopChan:  make(chan struct{}),
+		lastTime:  time.Now(),
 	}
 }
 
@@ -56,6 +74,75 @@ func (pt *ProgressTracker) IsStarted() bool {
 	return pt.started.Load()
 }
 
+// IsCompleted indica si la transferencia ha finalizado.
+func (pt *ProgressTracker) IsCompleted() bool {
+	return pt.completed.Load()
+}
+
+// SetCompleted marca manualmente el estado de completado.
+func (pt *ProgressTracker) SetCompleted(c bool) {
+	pt.completed.Store(c)
+}
+
+// Snapshot genera una captura instantánea con velocidad, porcentaje y ETA calculados.
+func (pt *ProgressTracker) Snapshot() StatusSnapshot {
+	cur := pt.currentBytes.Load()
+	started := pt.started.Load()
+	completed := pt.completed.Load()
+
+	pt.mu.Lock()
+	now := time.Now()
+	if !pt.lastTime.IsZero() {
+		elapsed := now.Sub(pt.lastTime).Seconds()
+		if elapsed >= 0.2 {
+			instantSpeed := float64(cur-pt.lastBytes) / elapsed
+			if instantSpeed < 0 {
+				instantSpeed = 0
+			}
+			if pt.speedEMA == 0 {
+				pt.speedEMA = instantSpeed
+			} else {
+				pt.speedEMA = 0.7*pt.speedEMA + 0.3*instantSpeed
+			}
+			pt.lastBytes = cur
+			pt.lastTime = now
+		}
+	} else {
+		pt.lastBytes = cur
+		pt.lastTime = now
+	}
+	speed := pt.speedEMA
+	pt.mu.Unlock()
+
+	var percent float64 = 0
+	if pt.totalSize > 0 {
+		percent = float64(cur) / float64(pt.totalSize) * 100
+		if percent > 100 {
+			percent = 100
+		}
+	}
+
+	etaStr := "--"
+	if speed > 1024 && cur < pt.totalSize {
+		remBytes := pt.totalSize - cur
+		remSecs := float64(remBytes) / speed
+		etaStr = FormatDuration(time.Duration(remSecs) * time.Second)
+	} else if cur >= pt.totalSize {
+		etaStr = "0s"
+	}
+
+	return StatusSnapshot{
+		TotalBytes:       pt.totalSize,
+		CurrentBytes:     cur,
+		Percentage:       percent,
+		SpeedBytesPerSec: int64(speed),
+		SpeedFormatted:   FormatBytes(int64(speed)) + "/s",
+		ETAFormatted:     etaStr,
+		IsStarted:        started,
+		IsCompleted:      completed,
+	}
+}
+
 // StartDisplay arranca una goroutine para refrescar la barra de progreso en terminal cada 500 ms.
 func (pt *ProgressTracker) StartDisplay() {
 	pt.wg.Add(1)
@@ -64,69 +151,33 @@ func (pt *ProgressTracker) StartDisplay() {
 		ticker := time.NewTicker(500 * time.Millisecond)
 		defer ticker.Stop()
 
-		var lastBytes int64 = 0
-		lastTime := time.Now()
-		var speedEMA float64 = 0
-
 		for {
 			select {
 			case <-pt.stopChan:
 				return
-			case now := <-ticker.C:
+			case <-ticker.C:
 				if pt.completed.Load() {
 					continue
 				}
 
-				cur := pt.currentBytes.Load()
 				if !pt.started.Load() {
 					fmt.Print("\r\033[K[⌛] Esperando que la PS4 inicie la descarga...")
 					continue
 				}
 
-				elapsed := now.Sub(lastTime).Seconds()
-				if elapsed > 0 {
-					instantSpeed := float64(cur-lastBytes) / elapsed
-					if instantSpeed < 0 {
-						instantSpeed = 0
-					}
-					if speedEMA == 0 {
-						speedEMA = instantSpeed
-					} else {
-						// Suavizado EMA con factor alfa 0.3
-						speedEMA = 0.7*speedEMA + 0.3*instantSpeed
-					}
-				}
-				lastBytes = cur
-				lastTime = now
+				snap := pt.Snapshot()
 
-				var percent float64 = 0
-				if pt.totalSize > 0 {
-					percent = float64(cur) / float64(pt.totalSize) * 100
-					if percent > 100 {
-						percent = 100
-					}
-				}
-
-				etaStr := "--"
-				if speedEMA > 1024 && cur < pt.totalSize {
-					remBytes := pt.totalSize - cur
-					remSecs := float64(remBytes) / speedEMA
-					etaStr = FormatDuration(time.Duration(remSecs) * time.Second)
-				} else if cur >= pt.totalSize {
-					etaStr = "0s"
-				}
-
-				bar := RenderProgressBar(percent, 25)
-				fmt.Printf("\r\033[K[%s] %5.1f%% | %s / %s | %s/s | Restante: %s",
+				bar := RenderProgressBar(snap.Percentage, 25)
+				fmt.Printf("\r\033[K[%s] %5.1f%% | %s / %s | %s | Restante: %s",
 					bar,
-					percent,
-					FormatBytes(cur),
-					FormatBytes(pt.totalSize),
-					FormatBytes(int64(speedEMA)),
-					etaStr,
+					snap.Percentage,
+					FormatBytes(snap.CurrentBytes),
+					FormatBytes(snap.TotalBytes),
+					snap.SpeedFormatted,
+					snap.ETAFormatted,
 				)
 
-				if cur >= pt.totalSize && !pt.completed.Load() {
+				if snap.CurrentBytes >= pt.totalSize && !pt.completed.Load() {
 					pt.completed.Store(true)
 					fmt.Printf("\n\n[✓] ¡Transferencia completada al 100%% (%s)!\n", FormatBytes(pt.totalSize))
 					fmt.Println("[i] La consola está finalizando la instalación. Revisa tu TV.")
