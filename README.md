@@ -46,31 +46,77 @@ gsender/
 
 ---
 
-## 🛠️ Instalación y Compilación
+## ⚙️ Automatización con Makefile
 
-### Opción 1: Usando `make` (Recomendado)
+El proyecto incluye un archivo `Makefile` para automatizar las tareas más comunes de desarrollo, pruebas y compilación.
 
+### 📋 Comandos Disponibles
+
+| Comando | Descripción |
+| :--- | :--- |
+| `make` o `make all` | Ejecuta las pruebas unitarias y, si pasan, compila el binario local. |
+| `make build` | Compila el binario optimizado para tu sistema operativo y arquitectura actual (`./gsender`). |
+| `make test` | Corre todas las pruebas unitarias del proyecto con salida detallada (`-v`). |
+| `make cross-compile` | Compila ejecutables para todas las plataformas soportadas en la carpeta `bin/`. |
+| `make clean` | Elimina el binario local y la carpeta `bin/` con los archivos compilados. |
+
+---
+
+### 🔍 Detalle de Uso
+
+#### 1. Compilar para uso local
 ```bash
-# Compilar el ejecutable local
 make build
+```
+Genera el ejecutable `gsender` en la raíz del proyecto. Aplica automáticamente los flags `-ldflags="-s -w"` para eliminar información de depuración y reducir el tamaño del binario al mínimo.
 
-# Ejecutar toda la suite de pruebas unitarias
+#### 2. Ejecutar la suite de pruebas
+```bash
 make test
-
-# Generar binarios para todas las plataformas (macOS, Windows, Linux, Raspberry Pi)
-make cross-compile
-
-# Limpiar binarios generados
-make clean
+```
+Ejecuta los tests de todos los paquetes (`internal/config`, `internal/progress`, `internal/server`):
+```text
+==> Ejecutando suite de pruebas unitarias...
+go test -v ./...
+=== RUN   TestConfigSaveAndLoad ... PASS
+=== RUN   TestFormatBytes ... PASS
+=== RUN   TestProgressTracker ... PASS
+=== RUN   TestNewFileHandlerTracking ... PASS
 ```
 
-### Opción 2: Compilación manual con `go build`
-
+#### 3. Compilación cruzada para distribución (macOS, Windows, Linux y Raspberry Pi)
 ```bash
-# Compilar el ejecutable local
+make cross-compile
+```
+Crea la carpeta `bin/` y compila los siguientes binarios optimizados:
+```text
+bin/
+├── gsender-darwin-arm64       # macOS Apple Silicon (M1/M2/M3/M4)
+├── gsender-darwin-amd64       # macOS Intel
+├── gsender-windows-amd64.exe  # Windows 64-bit
+├── gsender-windows-arm64.exe  # Windows ARM64
+├── gsender-linux-amd64        # Linux 64-bit
+├── gsender-rpi-arm64          # Raspberry Pi OS 64-bit (RPi 3, 4, 5, Zero 2 W)
+└── gsender-rpi-armv7          # Raspberry Pi OS 32-bit (RPi 2, 3, 4 - ARMv7)
+```
+
+#### 4. Limpieza de archivos generados
+```bash
+make clean
+```
+Borra el ejecutable `gsender` y la carpeta `bin/`.
+
+---
+
+## 🛠️ Compilación Manual con Go (Sin Make)
+
+Si prefieres o no dispones de `make` (por ejemplo, en entornos Windows estándar):
+
+### Compilación básica para tu sistema:
+```bash
 go build -ldflags="-s -w" -o gsender ./cmd/gsender
 
-# (Opcional en macOS/Linux) Mover a tu ruta de ejecutables para usarlo globalmente:
+# (Opcional en macOS/Linux) Mover a tu ruta de ejecutables:
 sudo mv gsender /usr/local/bin/
 ```
 
