@@ -65,3 +65,10 @@ func TestNewFileHandlerTracking(t *testing.T) {
 		t.Errorf("Tracker bytes mismatch. Got %d, expected %d", tracker.CurrentBytes(), len(fileData))
 	}
 }
+
+func TestCancelTask(t *testing.T) {
+	err := CancelTask("192.168.1.1", 0)
+	if err != nil {
+		t.Errorf("Expected nil error for taskID <= 0, got %v", err)
+	}
+}

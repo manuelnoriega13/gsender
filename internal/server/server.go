@@ -83,8 +83,20 @@ func NewFileHandler(fileDir, baseFile string, tracker *progress.ProgressTracker)
 	})
 }
 
-// SendInstallRequest envía la orden POST a la API de la PS4 para iniciar la instalación.
-func SendInstallRequest(ps4IP, pkgURL string) error {
+// InstallResponse representa la respuesta devuelta por /api/install de RPI.
+type InstallResponse struct {
+	Status string `json:"status"`
+	TaskID int    `json:"task_id"`
+	Error  string `json:"error,omitempty"`
+}
+
+// TaskPayload es el formato para comandos de control de tareas en RPI.
+type TaskPayload struct {
+	TaskID int `json:"task_id"`
+}
+
+// SendInstallRequest envía la orden POST a la API de la PS4 para iniciar la instalación y retorna el task_id si está disponible.
+func SendInstallRequest(ps4IP, pkgURL string) (int, error) {
 	targetURL := fmt.Sprintf("http://%s:12800/api/install", ps4IP)
 
 	payload := Payload{
@@ -94,19 +106,72 @@ func SendInstallRequest(ps4IP, pkgURL string) error {
 
 	jsonData, err := json.Marshal(payload)
 	if err != nil {
-		return fmt.Errorf("error al serializar payload: %w", err)
+		return 0, fmt.Errorf("error al serializar payload: %w", err)
 	}
 
 	resp, err := http.Post(targetURL, "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
-		return fmt.Errorf("error de conexión con la PS4: %w", err)
+		return 0, fmt.Errorf("error de conexión con la PS4: %w", err)
 	}
 	defer resp.Body.Close()
 
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("error HTTP %d de la consola: %s", resp.StatusCode, string(body))
+		return 0, fmt.Errorf("error HTTP %d de la consola: %s", resp.StatusCode, string(body))
 	}
 
+	var installResp InstallResponse
+	if err := json.Unmarshal(body, &installResp); err == nil && installResp.TaskID > 0 {
+		return installResp.TaskID, nil
+	}
+
+	return 0, nil
+}
+
+// StopTask envía la orden POST a la API /api/stop_task de la PS4 para detener la tarea activa.
+func StopTask(ps4IP string, taskID int) error {
+	targetURL := fmt.Sprintf("http://%s:12800/api/stop_task", ps4IP)
+	payload := TaskPayload{TaskID: taskID}
+	data, _ := json.Marshal(payload)
+
+	resp, err := http.Post(targetURL, "application/json", bytes.NewBuffer(data))
+	if err != nil {
+		return fmt.Errorf("error al contactar PS4 para detener tarea: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PS4 stop_task falló con código %d: %s", resp.StatusCode, string(body))
+	}
 	return nil
 }
+
+// UnregisterTask envía la orden POST a la API /api/unregister_task de la PS4 para desregistrar la tarea.
+func UnregisterTask(ps4IP string, taskID int) error {
+	targetURL := fmt.Sprintf("http://%s:12800/api/unregister_task", ps4IP)
+	payload := TaskPayload{TaskID: taskID}
+	data, _ := json.Marshal(payload)
+
+	resp, err := http.Post(targetURL, "application/json", bytes.NewBuffer(data))
+	if err != nil {
+		return fmt.Errorf("error al contactar PS4 para desregistrar tarea: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PS4 unregister_task falló con código %d: %s", resp.StatusCode, string(body))
+	}
+	return nil
+}
+
+// CancelTask coordina la detención y desregistro de la tarea en la PS4.
+func CancelTask(ps4IP string, taskID int) error {
+	if taskID <= 0 {
+		return nil
+	}
+	_ = StopTask(ps4IP, taskID)
+	return UnregisterTask(ps4IP, taskID)
+}
+

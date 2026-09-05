@@ -57,6 +57,9 @@ func (pt *ProgressTracker) UpdateBytes(bytesSent int64) {
 			break
 		}
 	}
+	if pt.totalSize > 0 && pt.currentBytes.Load() >= pt.totalSize {
+		pt.completed.Store(true)
+	}
 }
 
 // TotalBytes retorna el tamaño total asignado.
@@ -76,7 +79,7 @@ func (pt *ProgressTracker) IsStarted() bool {
 
 // IsCompleted indica si la transferencia ha finalizado.
 func (pt *ProgressTracker) IsCompleted() bool {
-	return pt.completed.Load()
+	return pt.completed.Load() || (pt.totalSize > 0 && pt.currentBytes.Load() >= pt.totalSize)
 }
 
 // SetCompleted marca manualmente el estado de completado.
@@ -88,7 +91,7 @@ func (pt *ProgressTracker) SetCompleted(c bool) {
 func (pt *ProgressTracker) Snapshot() StatusSnapshot {
 	cur := pt.currentBytes.Load()
 	started := pt.started.Load()
-	completed := pt.completed.Load()
+	completed := pt.completed.Load() || (pt.totalSize > 0 && cur >= pt.totalSize)
 
 	pt.mu.Lock()
 	now := time.Now()

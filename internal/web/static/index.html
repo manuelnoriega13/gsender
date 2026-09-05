@@ -188,6 +188,11 @@
       white-space: nowrap;
     }
     .btn:hover { background: var(--primary-hover); }
+    .btn:disabled, .btn.btn-disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+    }
     .btn-secondary {
       background: #1e293b;
       color: var(--text-main);
@@ -242,6 +247,18 @@
     .status-waiting { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
     .status-transferring { background: rgba(0, 112, 209, 0.2); color: var(--accent); border: 1px solid rgba(0, 112, 209, 0.4); }
     .status-completed { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .status-canceled { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.4); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-danger-outline {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .btn-danger-outline:hover {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--danger);
+    }
 
     .progress-track {
       background: #0b0f19;
@@ -341,7 +358,20 @@
       gap: 10px;
     }
     .files-header h3 { font-size: 16px; font-weight: 600; }
-    .file-search { max-width: 240px; }
+    .file-search { max-width: 220px; }
+    .sort-select {
+      background: #0b0f19;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+    .sort-select:focus { border-color: var(--primary); }
+    .file-table th.sortable:hover { color: var(--accent); }
+    .file-table th span.sort-icon { font-size: 11px; margin-left: 4px; opacity: 0.6; }
 
     .file-table {
       width: 100%;
@@ -400,6 +430,189 @@
       color: #fff;
       font-size: 14px;
     }
+    /* Mobile-first & Tablet responsive styles */
+    .mobile-label { display: none; }
+
+    /* Tablets & Medium Screens (<= 900px) */
+    @media (max-width: 900px) {
+      .header-content {
+        gap: 12px;
+      }
+      .config-bar {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .path-row {
+        flex-direction: column;
+      }
+      .path-row input {
+        width: 100%;
+        min-width: unset;
+      }
+      .path-row .btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .files-header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .files-header > div {
+        flex-direction: column;
+        width: 100%;
+      }
+      .sort-select, .file-search {
+        width: 100%;
+        max-width: unset;
+      }
+    }
+
+    /* Mobile Phones (<= 640px) */
+    @media (max-width: 640px) {
+      body {
+        padding-bottom: 24px;
+      }
+      header {
+        padding: 12px 16px;
+      }
+      main {
+        margin: 16px auto;
+        padding: 0 12px;
+        gap: 16px;
+      }
+      .browser-card, .transfer-panel {
+        padding: 16px;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .metric-card {
+        padding: 10px 12px;
+      }
+      .metric-val {
+        font-size: 15px;
+      }
+      .metric-label {
+        font-size: 11px;
+      }
+      .transfer-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .transfer-header > div:last-child {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      /* Quick chips scrollable horizontalmente */
+      .quick-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .chip {
+        flex-shrink: 0;
+        padding: 8px 14px;
+      }
+
+      /* Transformación de tabla a tarjetas táctiles en celular */
+      .file-table thead {
+        display: none;
+      }
+      .file-table, .file-table tbody, .file-table tr, .file-table td {
+        display: block;
+        width: 100%;
+      }
+      .file-table tr.file-row {
+        background: rgba(11, 15, 25, 0.7);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-bottom: 12px;
+        padding: 14px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      }
+      .file-table tr.file-row:hover td {
+        background: transparent;
+      }
+      .file-table td {
+        padding: 4px 0;
+        border-bottom: none;
+      }
+      .file-table td.cell-name {
+        margin-bottom: 8px;
+      }
+      .file-table .pkg-title {
+        word-break: break-word;
+        font-size: 15px;
+      }
+      .mobile-label {
+        display: inline-block;
+        font-size: 12px;
+        color: var(--text-muted);
+        width: 70px;
+        font-weight: 600;
+      }
+      .cell-val {
+        font-size: 13px;
+        color: var(--text-main);
+      }
+      .file-table td.cell-actions {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(36, 50, 79, 0.5);
+      }
+      .file-table td.cell-actions .btn {
+        width: 100%;
+        justify-content: center;
+        padding: 12px;
+        font-size: 15px;
+      }
+
+      .config-bar {
+        border-radius: 12px;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        gap: 8px;
+        justify-content: space-between;
+      }
+      .config-divider {
+        display: none;
+      }
+      .btn-edit-cfg {
+        width: 100%;
+        text-align: center;
+        padding-top: 6px;
+        border-top: 1px solid rgba(36, 50, 79, 0.6);
+        margin-top: 2px;
+      }
+      .transfer-title {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        width: 100%;
+      }
+      #transfer-filename {
+        max-width: 100% !important;
+        white-space: normal !important;
+        word-break: break-all;
+      }
+      #toast {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        text-align: center;
+      }
+
+      /* Evitar zoom automático indeseado en iOS Safari */
+      input[type="text"], .sort-select {
+        font-size: 16px;
+      }
+      .modal-card {
+        padding: 18px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -417,7 +630,7 @@
         <div class="ip-badge">
           <span>PS4:</span> <strong id="lbl-ps4-ip">--</strong>
         </div>
-        <div style="color: #334155;">|</div>
+        <span class="config-divider" style="color: #334155;">|</span>
         <div class="ip-badge">
           <span>Local:</span> <strong id="lbl-local-ip">--</strong>
         </div>
@@ -457,7 +670,10 @@
           <span>📦 Enviando:</span>
           <span id="transfer-filename" style="color: var(--accent); max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">...</span>
         </div>
-        <div id="transfer-badge" class="status-badge status-waiting">Esperando consola...</div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div id="transfer-badge" class="status-badge status-waiting">Esperando consola...</div>
+          <button id="btn-cancel-transfer" class="btn btn-danger-outline" onclick="confirmCancelTransfer()" style="padding: 6px 14px; font-size: 13px;">🛑 Cancelar</button>
+        </div>
       </div>
 
       <div class="progress-track">
@@ -486,6 +702,9 @@
       <div id="transfer-completed-alert" style="display: none; margin-top: 16px; padding: 12px; background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); border-radius: 8px; color: var(--success); font-weight: 500;">
         🎉 ¡El paquete se ha transferido por completo a la PS4! La consola está finalizando la instalación.
       </div>
+      <div id="transfer-canceled-alert" style="display: none; margin-top: 16px; padding: 12px; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); border-radius: 8px; color: var(--danger); font-weight: 500;">
+        🛑 La instalación fue cancelada. Se envió la orden para detener y remover la tarea en la PS4.
+      </div>
     </section>
 
     <!-- Explorador de Archivos y Carpetas -->
@@ -509,16 +728,33 @@
       <!-- Listado de archivos .pkg -->
       <div class="files-header">
         <h3>Paquetes Encontrados (<span id="pkg-count">0</span>)</h3>
-        <input type="text" class="file-search" id="input-search" placeholder="🔍 Filtrar por nombre..." oninput="filterFiles()">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <select id="select-sort" class="sort-select" onchange="onSortSelectChange()">
+            <option value="date-desc">📅 Fecha: Más recientes primero</option>
+            <option value="date-asc">📅 Fecha: Más antiguos primero</option>
+            <option value="size-desc">⚖️ Tamaño: Mayor a menor</option>
+            <option value="size-asc">⚖️ Tamaño: Menor a mayor</option>
+            <option value="name-asc">🔤 Nombre: A - Z</option>
+            <option value="name-desc">🔤 Nombre: Z - A</option>
+          </select>
+          <input type="text" class="file-search" id="input-search" placeholder="🔍 Filtrar por nombre..." oninput="filterFiles()">
+        </div>
       </div>
 
       <div style="overflow-x: auto;">
         <table class="file-table">
           <thead>
             <tr>
-              <th>Nombre del Paquete</th>
-              <th>Tamaño</th>
-              <th style="text-align: right;">Acción</th>
+              <th class="sortable" onclick="toggleSort('name')" style="cursor: pointer; user-select: none;" title="Ordenar por nombre">
+                Nombre del Paquete <span id="sort-icon-name" class="sort-icon">↕</span>
+              </th>
+              <th class="sortable" onclick="toggleSort('size')" style="cursor: pointer; user-select: none; width: 140px;" title="Ordenar por tamaño">
+                Tamaño <span id="sort-icon-size" class="sort-icon">↕</span>
+              </th>
+              <th class="sortable" onclick="toggleSort('date')" style="cursor: pointer; user-select: none; width: 160px;" title="Ordenar por fecha">
+                Fecha <span id="sort-icon-date" class="sort-icon">▼</span>
+              </th>
+              <th style="text-align: right; width: 160px;">Acción</th>
             </tr>
           </thead>
           <tbody id="files-tbody">
@@ -541,8 +777,26 @@
   <script>
     let currentConfig = { ps4_ip: '', local_ip: '' };
     let pkgFiles = [];
-    let activeTransfer = false;
+    let isTransferRunning = false;
     let sseSource = null;
+
+    function setTransferActiveState(active) {
+      if (isTransferRunning === active) return;
+      isTransferRunning = active;
+      const buttons = document.querySelectorAll('.btn-install-pkg');
+      buttons.forEach(btn => {
+        btn.disabled = active;
+        if (active) {
+          btn.classList.add('btn-disabled');
+          btn.innerHTML = '⏳ En progreso...';
+          btn.title = 'Ya hay una instalación en progreso. Espera o cancélala.';
+        } else {
+          btn.classList.remove('btn-disabled');
+          btn.innerHTML = '🚀 Instalar en PS4';
+          btn.title = '';
+        }
+      });
+    }
 
     // Inicialización
     document.addEventListener('DOMContentLoaded', () => {
@@ -657,7 +911,8 @@
         // Renderizar archivos PKG
         pkgFiles = data.files || [];
         document.getElementById('pkg-count').textContent = pkgFiles.length;
-        renderFileList(pkgFiles);
+        updateSortUI();
+        filterFiles();
       } catch (err) {
         showToast('Error al explorar la carpeta', true);
       }
@@ -665,6 +920,65 @@
 
     function browseQuick(target) {
       browsePath('__' + target);
+    }
+
+    // Estado y lógica de ordenamiento
+    let currentSortKey = 'date'; // 'date', 'size', 'name'
+    let currentSortDir = 'desc'; // 'desc', 'asc'
+
+    function toggleSort(key) {
+      if (currentSortKey === key) {
+        currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        currentSortKey = key;
+        currentSortDir = (key === 'date' || key === 'size') ? 'desc' : 'asc';
+      }
+      updateSortUI();
+      filterFiles();
+    }
+
+    function onSortSelectChange() {
+      const val = document.getElementById('select-sort').value;
+      const parts = val.split('-');
+      currentSortKey = parts[0];
+      currentSortDir = parts[1];
+      updateSortUI();
+      filterFiles();
+    }
+
+    function updateSortUI() {
+      ['name', 'size', 'date'].forEach(k => {
+        const el = document.getElementById('sort-icon-' + k);
+        if (el) {
+          if (currentSortKey === k) {
+            el.textContent = currentSortDir === 'asc' ? '▲' : '▼';
+            el.style.opacity = '1';
+            el.style.color = 'var(--accent)';
+          } else {
+            el.textContent = '↕';
+            el.style.opacity = '0.4';
+            el.style.color = 'inherit';
+          }
+        }
+      });
+      const sel = document.getElementById('select-sort');
+      if (sel) {
+        sel.value = `${currentSortKey}-${currentSortDir}`;
+      }
+    }
+
+    function sortFiles(files) {
+      return [...files].sort((a, b) => {
+        let diff = 0;
+        if (currentSortKey === 'name') {
+          diff = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+        } else if (currentSortKey === 'size') {
+          diff = (a.size || 0) - (b.size || 0);
+        } else if (currentSortKey === 'date') {
+          diff = (a.mod_time || 0) - (b.mod_time || 0);
+        }
+        return currentSortDir === 'asc' ? diff : -diff;
+      });
     }
 
     function renderFileList(files) {
@@ -682,16 +996,23 @@
         const tr = document.createElement('tr');
         tr.className = 'file-row';
         tr.innerHTML = `
-          <td>
+          <td class="cell-name">
             <div class="file-name-cell">
               <span class="pkg-icon">PKG</span>
-              <span>${escapeHtml(f.name)}</span>
+              <span class="pkg-title" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
             </div>
           </td>
-          <td style="color: var(--text-muted);">${f.size_formatted}</td>
-          <td style="text-align: right;">
-            <button class="btn" onclick="installPkg('${escapeHtml(f.path)}')">
-              🚀 Instalar en PS4
+          <td class="cell-size">
+            <span class="mobile-label">Tamaño:</span>
+            <span class="cell-val" style="color: var(--text-muted); font-weight: 500;">${f.size_formatted}</span>
+          </td>
+          <td class="cell-date">
+            <span class="mobile-label">Fecha:</span>
+            <span class="cell-val" style="color: var(--text-muted); font-size: 13px;">${f.mod_time_formatted || '--'}</span>
+          </td>
+          <td class="cell-actions" style="text-align: right;">
+            <button class="btn btn-install-pkg ${isTransferRunning ? 'btn-disabled' : ''}" ${isTransferRunning ? 'disabled' : ''} onclick="installPkg('${escapeHtml(f.path)}')">
+              ${isTransferRunning ? '⏳ En progreso...' : '🚀 Instalar en PS4'}
             </button>
           </td>
         `;
@@ -700,8 +1021,12 @@
     }
 
     function filterFiles() {
-      const query = document.getElementById('input-search').value.toLowerCase();
-      const filtered = pkgFiles.filter(f => f.name.toLowerCase().includes(query));
+      const query = (document.getElementById('input-search').value || '').toLowerCase();
+      let filtered = pkgFiles;
+      if (query) {
+        filtered = filtered.filter(f => f.name.toLowerCase().includes(query));
+      }
+      filtered = sortFiles(filtered);
       renderFileList(filtered);
     }
 
@@ -713,6 +1038,11 @@
 
     // Instalación y Transferencia
     async function installPkg(filepath) {
+      if (isTransferRunning) {
+        showToast('Ya hay una instalación en progreso. Espera a que termine o cancélala.', true);
+        return;
+      }
+
       if (!currentConfig.ps4_ip || !currentConfig.local_ip) {
         openConfigModal();
         showToast('Por favor, configura las IPs antes de continuar', true);
@@ -727,9 +1057,15 @@
         });
         const data = await res.json();
         if (res.ok) {
+          setTransferActiveState(true);
           showToast('Orden enviada a la PS4. ¡Comenzando transferencia!');
           document.getElementById('transfer-panel').style.display = 'block';
           document.getElementById('transfer-completed-alert').style.display = 'none';
+          document.getElementById('transfer-canceled-alert').style.display = 'none';
+          const cancelBtn = document.getElementById('btn-cancel-transfer');
+          cancelBtn.style.display = 'inline-flex';
+          cancelBtn.disabled = false;
+          cancelBtn.textContent = '🛑 Cancelar';
           document.getElementById('transfer-filename').textContent = filepath.split(/[\\/]/).pop();
           document.getElementById('transfer-panel').scrollIntoView({ behavior: 'smooth' });
         } else {
@@ -737,6 +1073,39 @@
         }
       } catch (err) {
         showToast('Error de conexión con la consola', true);
+      }
+    }
+
+    // Cancelar Instalación activa
+    async function confirmCancelTransfer() {
+      if (!confirm('¿Seguro que deseas cancelar la instalación en la PS4? Esta acción detendrá la descarga y removerá la tarea de la consola.')) {
+        return;
+      }
+
+      const btn = document.getElementById('btn-cancel-transfer');
+      btn.disabled = true;
+      btn.textContent = 'Cancelando...';
+
+      try {
+        const res = await fetch('/api/cancel', { method: 'POST' });
+        const data = await res.json();
+        if (res.ok) {
+          showToast('Instalación cancelada en la PS4');
+          setTransferActiveState(false);
+          const badge = document.getElementById('transfer-badge');
+          badge.className = 'status-badge status-canceled';
+          badge.textContent = '🛑 Cancelado';
+          document.getElementById('transfer-canceled-alert').style.display = 'block';
+          btn.style.display = 'none';
+        } else {
+          showToast(data.error || 'Error al cancelar en la PS4', true);
+          btn.disabled = false;
+          btn.textContent = '🛑 Cancelar';
+        }
+      } catch (err) {
+        showToast('Error de conexión al intentar cancelar', true);
+        btn.disabled = false;
+        btn.textContent = '🛑 Cancelar';
       }
     }
 
@@ -769,11 +1138,25 @@
 
     function updateProgressUI(data) {
       if (!data || !data.has_active_transfer) {
+        setTransferActiveState(false);
         return;
       }
 
       document.getElementById('transfer-panel').style.display = 'block';
       document.getElementById('transfer-filename').textContent = data.filename;
+
+      const badge = document.getElementById('transfer-badge');
+      const cancelBtn = document.getElementById('btn-cancel-transfer');
+
+      if (data.is_canceled) {
+        setTransferActiveState(false);
+        badge.className = 'status-badge status-canceled';
+        badge.textContent = '🛑 Cancelado';
+        document.getElementById('transfer-completed-alert').style.display = 'none';
+        document.getElementById('transfer-canceled-alert').style.display = 'block';
+        if (cancelBtn) cancelBtn.style.display = 'none';
+        return;
+      }
 
       const pct = data.percentage || 0;
       document.getElementById('progress-bar').style.width = Math.min(100, Math.max(0, pct)) + '%';
@@ -782,19 +1165,27 @@
       document.getElementById('metric-transferred').textContent = `${data.transferred_formatted} / ${data.total_formatted}`;
       document.getElementById('metric-eta').textContent = data.eta_formatted || '--';
 
-      const badge = document.getElementById('transfer-badge');
       if (data.is_completed) {
+        setTransferActiveState(false);
         badge.className = 'status-badge status-completed';
         badge.textContent = '✓ Transferencia Completa';
         document.getElementById('transfer-completed-alert').style.display = 'block';
+        document.getElementById('transfer-canceled-alert').style.display = 'none';
+        if (cancelBtn) cancelBtn.style.display = 'none';
       } else if (data.is_started) {
+        setTransferActiveState(true);
         badge.className = 'status-badge status-transferring';
         badge.textContent = '⚡ Transfiriendo...';
         document.getElementById('transfer-completed-alert').style.display = 'none';
+        document.getElementById('transfer-canceled-alert').style.display = 'none';
+        if (cancelBtn) cancelBtn.style.display = 'inline-flex';
       } else {
+        setTransferActiveState(true);
         badge.className = 'status-badge status-waiting';
         badge.textContent = '⏳ Esperando conexión de PS4...';
         document.getElementById('transfer-completed-alert').style.display = 'none';
+        document.getElementById('transfer-canceled-alert').style.display = 'none';
+        if (cancelBtn) cancelBtn.style.display = 'inline-flex';
       }
     }
   </script>

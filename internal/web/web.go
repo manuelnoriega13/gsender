@@ -27,7 +27,9 @@ type ActiveTransfer struct {
 	FilePath string
 	FileName string
 	FileSize int64
+	TaskID   int
 	Tracker  *progress.ProgressTracker
+	Canceled atomic.Bool
 }
 
 // WebServer coordina las APIs REST, la interfaz gráfica y la descarga hacia la PS4.
@@ -61,6 +63,7 @@ func (ws *WebServer) Router() http.Handler {
 	mux.HandleFunc("/api/detect-ip", ws.handleDetectIP)
 	mux.HandleFunc("/api/browse", ws.handleBrowse)
 	mux.HandleFunc("/api/install", ws.handleInstall)
+	mux.HandleFunc("/api/cancel", ws.handleCancel)
 	mux.HandleFunc("/api/progress", ws.handleProgress)
 	mux.HandleFunc("/api/progress-events", ws.handleProgressEvents)
 
@@ -113,10 +116,12 @@ func (ws *WebServer) handleDetectIP(w http.ResponseWriter, r *http.Request) {
 }
 
 type BrowseItem struct {
-	Name          string `json:"name"`
-	Path          string `json:"path"`
-	Size          int64  `json:"size,omitempty"`
-	SizeFormatted string `json:"size_formatted,omitempty"`
+	Name             string `json:"name"`
+	Path             string `json:"path"`
+	Size             int64  `json:"size,omitempty"`
+	SizeFormatted    string `json:"size_formatted,omitempty"`
+	ModTime          int64  `json:"mod_time,omitempty"`
+	ModTimeFormatted string `json:"mod_time_formatted,omitempty"`
 }
 
 type BrowseResponse struct {
@@ -180,14 +185,20 @@ func (ws *WebServer) handleBrowse(w http.ResponseWriter, r *http.Request) {
 		} else if strings.HasSuffix(strings.ToLower(name), ".pkg") {
 			info, err := entry.Info()
 			var size int64 = 0
+			var modTime int64 = 0
+			var modTimeFormatted string = ""
 			if err == nil {
 				size = info.Size()
+				modTime = info.ModTime().Unix()
+				modTimeFormatted = info.ModTime().Format("2006-01-02 15:04")
 			}
 			files = append(files, BrowseItem{
-				Name:          name,
-				Path:          fullPath,
-				Size:          size,
-				SizeFormatted: progress.FormatBytes(size),
+				Name:             name,
+				Path:             fullPath,
+				Size:             size,
+				SizeFormatted:    progress.FormatBytes(size),
+				ModTime:          modTime,
+				ModTimeFormatted: modTimeFormatted,
 			})
 		}
 	}
@@ -217,6 +228,16 @@ func (ws *WebServer) handleInstall(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"JSON inválido"}`, http.StatusBadRequest)
 		return
 	}
+
+	ws.mu.Lock()
+	if ws.activeTransfer != nil && ws.activeTransfer.Tracker != nil &&
+		!ws.activeTransfer.Canceled.Load() && !ws.activeTransfer.Tracker.IsCompleted() {
+		currentName := ws.activeTransfer.FileName
+		ws.mu.Unlock()
+		http.Error(w, fmt.Sprintf(`{"error":"Ya se está instalando '%s'. Debes esperar a que termine o cancelarla antes de iniciar otra."}`, currentName), http.StatusConflict)
+		return
+	}
+	ws.mu.Unlock()
 
 	if !strings.HasSuffix(strings.ToLower(req.FilePath), ".pkg") {
 		http.Error(w, `{"error":"El archivo debe tener extensión .pkg"}`, http.StatusBadRequest)
@@ -251,6 +272,14 @@ func (ws *WebServer) handleInstall(w http.ResponseWriter, r *http.Request) {
 	tracker := progress.NewProgressTracker(fileSize)
 
 	ws.mu.Lock()
+	if ws.activeTransfer != nil && ws.activeTransfer.Tracker != nil &&
+		!ws.activeTransfer.Canceled.Load() && !ws.activeTransfer.Tracker.IsCompleted() {
+		currentName := ws.activeTransfer.FileName
+		ws.mu.Unlock()
+		http.Error(w, fmt.Sprintf(`{"error":"Ya se está instalando '%s'. Debes esperar a que termine o cancelarla antes de iniciar otra."}`, currentName), http.StatusConflict)
+		return
+	}
+
 	ws.activeTransfer = &ActiveTransfer{
 		FilePath: absPath,
 		FileName: baseFile,
@@ -264,22 +293,62 @@ func (ws *WebServer) handleInstall(w http.ResponseWriter, r *http.Request) {
 	pkgURL := fmt.Sprintf("http://%s:%s/pkg/%s", cfg.LocalIP, ws.port, escapedName)
 
 	// Enviar comando a la PS4
-	err = server.SendInstallRequest(cfg.PS4IP, pkgURL)
+	taskID, err := server.SendInstallRequest(cfg.PS4IP, pkgURL)
 	if err != nil {
+		ws.mu.Lock()
+		ws.activeTransfer = nil
+		ws.mu.Unlock()
 		http.Error(w, fmt.Sprintf(`{"error":"Error de comunicación con la PS4: %v"}`, err), http.StatusBadGateway)
 		return
 	}
 
+	ws.mu.Lock()
+	if ws.activeTransfer != nil {
+		ws.activeTransfer.TaskID = taskID
+	}
+	ws.mu.Unlock()
+
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"success": true,
 		"message": "Orden de instalación enviada a la PS4 exitosamente",
+		"task_id": taskID,
 		"pkg_url": pkgURL,
+	})
+}
+
+func (ws *WebServer) handleCancel(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, `{"error":"Método no permitido"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	ws.mu.Lock()
+	active := ws.activeTransfer
+	ws.mu.Unlock()
+
+	if active == nil {
+		http.Error(w, `{"error":"No hay ninguna transferencia activa para cancelar"}`, http.StatusBadRequest)
+		return
+	}
+
+	active.Canceled.Store(true)
+
+	cfg, _ := config.Load()
+	if active.TaskID > 0 && cfg.PS4IP != "" {
+		_ = server.CancelTask(cfg.PS4IP, active.TaskID)
+	}
+
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"success": true,
+		"message": "Instalación cancelada correctamente en la PS4",
 	})
 }
 
 type ProgressPayload struct {
 	HasActiveTransfer    bool    `json:"has_active_transfer"`
 	FileName             string  `json:"filename,omitempty"`
+	TaskID               int     `json:"task_id,omitempty"`
 	TotalFormatted       string  `json:"total_formatted,omitempty"`
 	TransferredFormatted string  `json:"transferred_formatted,omitempty"`
 	Percentage           float64 `json:"percentage"`
@@ -287,6 +356,7 @@ type ProgressPayload struct {
 	ETAFormatted         string  `json:"eta_formatted,omitempty"`
 	IsStarted            bool    `json:"is_started"`
 	IsCompleted          bool    `json:"is_completed"`
+	IsCanceled           bool    `json:"is_canceled"`
 }
 
 func (ws *WebServer) getProgressPayload() ProgressPayload {
@@ -298,10 +368,12 @@ func (ws *WebServer) getProgressPayload() ProgressPayload {
 		return ProgressPayload{HasActiveTransfer: false}
 	}
 
+	isCanceled := active.Canceled.Load()
 	snap := active.Tracker.Snapshot()
 	return ProgressPayload{
 		HasActiveTransfer:    true,
 		FileName:             active.FileName,
+		TaskID:               active.TaskID,
 		TotalFormatted:       progress.FormatBytes(snap.TotalBytes),
 		TransferredFormatted: progress.FormatBytes(snap.CurrentBytes),
 		Percentage:           snap.Percentage,
@@ -309,6 +381,7 @@ func (ws *WebServer) getProgressPayload() ProgressPayload {
 		ETAFormatted:         snap.ETAFormatted,
 		IsStarted:            snap.IsStarted,
 		IsCompleted:          snap.IsCompleted,
+		IsCanceled:           isCanceled,
 	}
 }
 
@@ -352,7 +425,7 @@ func (ws *WebServer) handlePkgDownload(w http.ResponseWriter, r *http.Request) {
 	active := ws.activeTransfer
 	ws.mu.RUnlock()
 
-	if active == nil || active.Tracker == nil {
+	if active == nil || active.Tracker == nil || active.Canceled.Load() {
 		http.Error(w, "No hay ningún paquete activo para descargar", http.StatusNotFound)
 		return
 	}
@@ -364,6 +437,9 @@ func (ws *WebServer) handlePkgDownload(w http.ResponseWriter, r *http.Request) {
 	pw := &server.ProgressResponseWriter{
 		ResponseWriter: w,
 		OnWrite: func(n int) {
+			if active.Canceled.Load() {
+				panic(http.ErrAbortHandler)
+			}
 			written := reqTransferred.Add(int64(n))
 			active.Tracker.UpdateBytes(startOffset + written)
 		},
