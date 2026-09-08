@@ -395,19 +395,36 @@
     .file-name-cell {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
       font-weight: 500;
     }
     .pkg-cover-wrap {
-      width: 52px;
-      height: 52px;
+      width: 80px;
+      height: 80px;
       flex-shrink: 0;
-      border-radius: 8px;
+      border-radius: 10px;
       overflow: hidden;
       background: #151d30;
       border: 1px solid var(--border);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
       position: relative;
+      cursor: pointer;
+    }
+    .pkg-cover-wrap::after {
+      content: '🔍';
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      border-radius: 10px;
+    }
+    .pkg-cover-wrap:hover::after {
+      opacity: 1;
     }
     .pkg-cover-img {
       width: 100%;
@@ -437,10 +454,124 @@
       background: rgba(0, 240, 255, 0.1);
       border: 1px solid rgba(0, 240, 255, 0.25);
       border-radius: 4px;
-      padding: 1px 6px;
-      display: inline-block;
+      padding: 2px 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       width: fit-content;
       letter-spacing: 0.5px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .pkg-cusa-badge:hover {
+      background: rgba(0, 240, 255, 0.25);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    /* Cover Lightbox Modal */
+    .cover-modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 440px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: modalPop 0.2s ease-out;
+    }
+    @keyframes modalPop {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .cover-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border);
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      line-height: 1;
+    }
+    .cover-modal-close:hover {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+    .cover-modal-img-wrap {
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0b0f19;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      margin-top: 8px;
+      margin-bottom: 16px;
+    }
+    .cover-modal-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cover-modal-info {
+      width: 100%;
+    }
+    .cover-modal-info h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+      line-height: 1.4;
+    }
+    .cover-modal-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      margin: 14px 0 6px 0;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: left;
+      box-sizing: border-box;
+    }
+    .cover-detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .cover-detail-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .cover-detail-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
     }
 
     .empty-state {
@@ -584,8 +715,8 @@
         gap: 12px;
       }
       .pkg-cover-wrap {
-        width: 58px;
-        height: 58px;
+        width: 76px;
+        height: 76px;
         border-radius: 10px;
       }
       .file-table .pkg-title {
@@ -657,6 +788,12 @@
       .modal-card {
         padding: 18px;
       }
+      .cover-modal-card {
+        padding: 18px;
+      }
+      .cover-modal-img-wrap {
+        max-width: 260px;
+      }
     }
   </style>
 </head>
@@ -704,6 +841,42 @@
         <div style="display:flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
           <button class="btn btn-secondary" onclick="closeConfigModal()">Cancelar</button>
           <button class="btn" onclick="saveConfig()">Guardar Configuración</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Carátula Ampliada (Lightbox) y Detalles -->
+    <div class="modal-overlay" id="modal-cover" onclick="closeCoverModal(event)">
+      <div class="cover-modal-card" onclick="event.stopPropagation()">
+        <button class="cover-modal-close" onclick="closeCoverModal()" title="Cerrar (Esc)">&times;</button>
+        <div class="cover-modal-img-wrap">
+          <img id="cover-modal-img" src="" alt="Carátula ampliada">
+        </div>
+        <div class="cover-modal-info">
+          <h3 id="cover-modal-title" style="margin-bottom: 10px;"></h3>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
+            <a id="cover-modal-cusa-link" href="#" target="_blank" rel="noopener noreferrer" class="pkg-cusa-badge" style="display: none;"></a>
+            <a id="cover-modal-google-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size: 12px; padding: 5px 12px; display: none; text-decoration: none;">🔍 Buscar en Google</a>
+          </div>
+
+          <!-- Detalles de Tamaño y Fecha -->
+          <div class="cover-modal-details">
+            <div class="cover-detail-item">
+              <span class="cover-detail-label">📦 Tamaño</span>
+              <span class="cover-detail-val" id="cover-modal-size">--</span>
+            </div>
+            <div class="cover-detail-item">
+              <span class="cover-detail-label">📅 Fecha</span>
+              <span class="cover-detail-val" id="cover-modal-date">--</span>
+            </div>
+          </div>
+
+          <!-- Botón para Instalar directamente desde el modal -->
+          <div style="width: 100%; margin-top: 14px;">
+            <button id="cover-modal-install-btn" class="btn btn-install-pkg" onclick="installCurrentModalPkg()" style="width: 100%; justify-content: center; padding: 12px; font-size: 15px; font-weight: 600;">
+              🚀 Instalar en PS4
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -881,6 +1054,83 @@
       document.getElementById('modal-cfg').style.display = 'none';
     }
 
+    let currentModalPkgPath = '';
+
+    function openCoverModal(file) {
+      const modal = document.getElementById('modal-cover');
+      const img = document.getElementById('cover-modal-img');
+      const titleEl = document.getElementById('cover-modal-title');
+      const cusaLink = document.getElementById('cover-modal-cusa-link');
+      const googleBtn = document.getElementById('cover-modal-google-btn');
+      const sizeEl = document.getElementById('cover-modal-size');
+      const dateEl = document.getElementById('cover-modal-date');
+      const installBtn = document.getElementById('cover-modal-install-btn');
+
+      currentModalPkgPath = file.path || '';
+
+      const src = file.cover_url || '/api/cover/generic';
+      img.src = src;
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = '/api/cover/generic';
+      };
+      titleEl.textContent = file.name || 'Juego PS4';
+
+      if (sizeEl) sizeEl.textContent = file.size_formatted || '--';
+      if (dateEl) dateEl.textContent = file.mod_time_formatted || '--';
+
+      if (file.title_id) {
+        const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(file.title_id)}`;
+        cusaLink.textContent = `${file.title_id} ↗`;
+        cusaLink.href = googleUrl;
+        cusaLink.title = `Buscar ${file.title_id} en Google`;
+        cusaLink.style.display = 'inline-flex';
+
+        googleBtn.href = googleUrl;
+        googleBtn.style.display = 'inline-flex';
+      } else {
+        cusaLink.style.display = 'none';
+        googleBtn.style.display = 'none';
+      }
+
+      if (installBtn) {
+        installBtn.disabled = isTransferRunning;
+        if (isTransferRunning) {
+          installBtn.classList.add('btn-disabled');
+          installBtn.innerHTML = '⏳ En progreso...';
+          installBtn.title = 'Ya hay una instalación en progreso. Espera o cancélala.';
+        } else {
+          installBtn.classList.remove('btn-disabled');
+          installBtn.innerHTML = '🚀 Instalar en PS4';
+          installBtn.title = '';
+        }
+      }
+
+      modal.style.display = 'flex';
+    }
+
+    function installCurrentModalPkg() {
+      if (!currentModalPkgPath) return;
+      const path = currentModalPkgPath;
+      closeCoverModal();
+      installPkg(path);
+    }
+
+    function closeCoverModal(e) {
+      if (e && e.target && e.target.id !== 'modal-cover' && !e.target.classList.contains('cover-modal-close')) {
+        return;
+      }
+      document.getElementById('modal-cover').style.display = 'none';
+    }
+
+    // Cerrar modales con tecla Escape
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeConfigModal();
+        document.getElementById('modal-cover').style.display = 'none';
+      }
+    });
+
     async function detectMyIP() {
       try {
         const res = await fetch('/api/detect-ip');
@@ -1041,11 +1291,13 @@
         const tr = document.createElement('tr');
         tr.className = 'file-row';
         const coverSrc = f.cover_url || '/api/cover/generic';
-        const cusaBadge = f.title_id ? `<span class="pkg-cusa-badge">${escapeHtml(f.title_id)}</span>` : '';
+        const cusaBadge = f.title_id 
+          ? `<a href="https://www.google.com/search?q=${encodeURIComponent(f.title_id)}" target="_blank" rel="noopener noreferrer" class="pkg-cusa-badge" title="Buscar ${escapeHtml(f.title_id)} en Google" onclick="event.stopPropagation()">${escapeHtml(f.title_id)} ↗</a>` 
+          : '';
         tr.innerHTML = `
           <td class="cell-name">
             <div class="file-name-cell">
-              <div class="pkg-cover-wrap">
+              <div class="pkg-cover-wrap" title="Clic para ampliar carátula">
                 <img class="pkg-cover-img" src="${coverSrc}" alt="Carátula" loading="lazy" onerror="this.onerror=null;this.src='/api/cover/generic';">
               </div>
               <div class="pkg-info-col">
@@ -1063,11 +1315,23 @@
             <span class="cell-val" style="color: var(--text-muted); font-size: 13px;">${f.mod_time_formatted || '--'}</span>
           </td>
           <td class="cell-actions" style="text-align: right;">
-            <button class="btn btn-install-pkg ${isTransferRunning ? 'btn-disabled' : ''}" ${isTransferRunning ? 'disabled' : ''} onclick="installPkg('${escapeHtml(f.path)}')">
+            <button class="btn btn-install-pkg ${isTransferRunning ? 'btn-disabled' : ''}" ${isTransferRunning ? 'disabled' : ''}>
               ${isTransferRunning ? '⏳ En progreso...' : '🚀 Instalar en PS4'}
             </button>
           </td>
         `;
+
+        const coverWrap = tr.querySelector('.pkg-cover-wrap');
+        coverWrap.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCoverModal(f);
+        });
+
+        const installBtn = tr.querySelector('.btn-install-pkg');
+        installBtn.addEventListener('click', () => {
+          installPkg(f.path);
+        });
+
         tbody.appendChild(tr);
       });
     }
