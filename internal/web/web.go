@@ -66,6 +66,8 @@ func (ws *WebServer) Router() http.Handler {
 	mux.HandleFunc("/api/cancel", ws.handleCancel)
 	mux.HandleFunc("/api/progress", ws.handleProgress)
 	mux.HandleFunc("/api/progress-events", ws.handleProgressEvents)
+	mux.HandleFunc("/api/cover", ws.handleCover)
+	mux.HandleFunc("/api/cover/generic", ws.handleGenericCover)
 
 	// Endpoint para descarga de paquetes por parte de la PS4
 	mux.HandleFunc("/pkg/", ws.handlePkgDownload)
@@ -122,6 +124,8 @@ type BrowseItem struct {
 	SizeFormatted    string `json:"size_formatted,omitempty"`
 	ModTime          int64  `json:"mod_time,omitempty"`
 	ModTimeFormatted string `json:"mod_time_formatted,omitempty"`
+	TitleID          string `json:"title_id,omitempty"`
+	CoverURL         string `json:"cover_url,omitempty"`
 }
 
 type BrowseResponse struct {
@@ -192,6 +196,17 @@ func (ws *WebServer) handleBrowse(w http.ResponseWriter, r *http.Request) {
 				modTime = info.ModTime().Unix()
 				modTimeFormatted = info.ModTime().Format("2006-01-02 15:04")
 			}
+
+			titleID := ExtractTitleID(name)
+			coverURL := "/api/cover/generic"
+			if titleID != "" {
+				coverURL = "/api/cover?cusa=" + titleID
+				// Pre-cargar carátula en segundo plano si no existe en caché
+				go func(id string) {
+					_, _ = GetOrFetchCover(id)
+				}(titleID)
+			}
+
 			files = append(files, BrowseItem{
 				Name:             name,
 				Path:             fullPath,
@@ -199,6 +214,8 @@ func (ws *WebServer) handleBrowse(w http.ResponseWriter, r *http.Request) {
 				SizeFormatted:    progress.FormatBytes(size),
 				ModTime:          modTime,
 				ModTimeFormatted: modTimeFormatted,
+				TitleID:          titleID,
+				CoverURL:         coverURL,
 			})
 		}
 	}
@@ -447,3 +464,27 @@ func (ws *WebServer) handlePkgDownload(w http.ResponseWriter, r *http.Request) {
 
 	http.ServeFile(pw, r, active.FilePath)
 }
+
+func (ws *WebServer) handleCover(w http.ResponseWriter, r *http.Request) {
+	cusa := strings.TrimSpace(r.URL.Query().Get("cusa"))
+	if cusa == "" {
+		ws.handleGenericCover(w, r)
+		return
+	}
+
+	localPath, err := GetOrFetchCover(cusa)
+	if err != nil || localPath == "" {
+		ws.handleGenericCover(w, r)
+		return
+	}
+
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	http.ServeFile(w, r, localPath)
+}
+
+func (ws *WebServer) handleGenericCover(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	_, _ = w.Write([]byte(GenericCoverSVG))
+}
+

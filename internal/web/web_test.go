@@ -77,8 +77,8 @@ func TestWebConfigAPI(t *testing.T) {
 func TestWebBrowseAPI(t *testing.T) {
 	tempDir := t.TempDir()
 
-	// Crear archivo dummy .pkg
-	pkgPath := filepath.Join(tempDir, "GameTest.pkg")
+	// Crear archivo dummy .pkg con código CUSA
+	pkgPath := filepath.Join(tempDir, "GameTest_CUSA23910.pkg")
 	_ = os.WriteFile(pkgPath, []byte("pkg-test-content"), 0644)
 
 	// Crear subdirectorio dummy
@@ -103,11 +103,17 @@ func TestWebBrowseAPI(t *testing.T) {
 		t.Fatalf("Failed to unmarshal response: %v", err)
 	}
 
-	if len(resp.Files) != 1 || resp.Files[0].Name != "GameTest.pkg" {
-		t.Errorf("Expected 1 pkg file 'GameTest.pkg', got: %+v", resp.Files)
+	if len(resp.Files) != 1 || resp.Files[0].Name != "GameTest_CUSA23910.pkg" {
+		t.Errorf("Expected 1 pkg file 'GameTest_CUSA23910.pkg', got: %+v", resp.Files)
 	} else {
 		if resp.Files[0].ModTime <= 0 || resp.Files[0].ModTimeFormatted == "" {
 			t.Errorf("Expected valid ModTime and ModTimeFormatted, got: %+v", resp.Files[0])
+		}
+		if resp.Files[0].TitleID != "CUSA23910" {
+			t.Errorf("Expected TitleID 'CUSA23910', got %q", resp.Files[0].TitleID)
+		}
+		if resp.Files[0].CoverURL != "/api/cover?cusa=CUSA23910" {
+			t.Errorf("Expected CoverURL '/api/cover?cusa=CUSA23910', got %q", resp.Files[0].CoverURL)
 		}
 	}
 

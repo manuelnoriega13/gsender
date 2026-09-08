@@ -395,16 +395,52 @@
     .file-name-cell {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       font-weight: 500;
     }
-    .pkg-icon {
-      background: #1e293b;
-      color: var(--accent);
-      padding: 6px 8px;
-      border-radius: 6px;
-      font-size: 12px;
+    .pkg-cover-wrap {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #151d30;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+    .pkg-cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .file-row:hover .pkg-cover-img {
+      transform: scale(1.08);
+    }
+    .pkg-info-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .pkg-title {
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .pkg-cusa-badge {
+      font-size: 11px;
       font-weight: 700;
+      color: var(--accent);
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 4px;
+      padding: 1px 6px;
+      display: inline-block;
+      width: fit-content;
+      letter-spacing: 0.5px;
     }
 
     .empty-state {
@@ -542,6 +578,15 @@
       }
       .file-table td.cell-name {
         margin-bottom: 8px;
+      }
+      .file-name-cell {
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .pkg-cover-wrap {
+        width: 58px;
+        height: 58px;
+        border-radius: 10px;
       }
       .file-table .pkg-title {
         word-break: break-word;
@@ -995,11 +1040,18 @@
       files.forEach(f => {
         const tr = document.createElement('tr');
         tr.className = 'file-row';
+        const coverSrc = f.cover_url || '/api/cover/generic';
+        const cusaBadge = f.title_id ? `<span class="pkg-cusa-badge">${escapeHtml(f.title_id)}</span>` : '';
         tr.innerHTML = `
           <td class="cell-name">
             <div class="file-name-cell">
-              <span class="pkg-icon">PKG</span>
-              <span class="pkg-title" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
+              <div class="pkg-cover-wrap">
+                <img class="pkg-cover-img" src="${coverSrc}" alt="Carátula" loading="lazy" onerror="this.onerror=null;this.src='/api/cover/generic';">
+              </div>
+              <div class="pkg-info-col">
+                <div class="pkg-title" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+                ${cusaBadge}
+              </div>
             </div>
           </td>
           <td class="cell-size">
