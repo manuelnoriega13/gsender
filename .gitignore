@@ -1,7 +1,6 @@
 # Binarios y carpetas de compilación
-gsender
-gsender.exe
 bin/
+/gsender
 *.exe
 *.dll
 *.so
